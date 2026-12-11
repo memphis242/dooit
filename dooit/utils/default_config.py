@@ -82,7 +82,19 @@ def todo_status_formatter(status: str, _: Todo, api: DooitAPI):
     return Text(text, style=Style(color=color, bold=True))
 
 
-def todo_due_formatter(due, _):
+def completed_style(api: DooitAPI) -> Style:
+    """Faded, struck-through, grayed-out style for completed todos."""
+    return Style(color=api.vars.theme.background3, dim=True, strike=True)
+
+
+def todo_description_formatter(description: str, todo: Todo, api: DooitAPI):
+    if todo.is_completed:
+        return Text(description, style=completed_style(api))
+
+    return description
+
+
+def todo_due_formatter(due, todo: Todo, api: DooitAPI):
     if due is None:
         return ""
 
@@ -91,7 +103,10 @@ def todo_due_formatter(due, _):
     if due.hour:
         text += f" ({due.strftime('%H:%M')})"
 
-    return text
+    if todo.is_completed:
+        return Text(text, style=completed_style(api))
+
+    return Text(text, style=Style(color=api.vars.theme.red))
 
 
 def todo_urgency_formatter(urgency, _, api: DooitAPI):
@@ -167,6 +182,7 @@ def layout_setup(api: DooitAPI, _):
 @subscribe(Startup)
 def formatter_setup(api: DooitAPI, _):
     api.formatter.todos.status.add(todo_status_formatter)
+    api.formatter.todos.description.add(todo_description_formatter)
     api.formatter.todos.due.add(todo_due_formatter)
     api.formatter.todos.urgency.add(todo_urgency_formatter)
     api.formatter.todos.recurrence.add(todo_recurrence_formatter)
