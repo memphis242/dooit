@@ -1,6 +1,7 @@
-from typing import TYPE_CHECKING, Generic, List, TypeVar, Union
+from typing import TYPE_CHECKING, Generic, List, Optional, TypeVar, Union
 from rich.console import RenderableType
 from rich.table import Table
+from rich.text import Text
 from dooit.api import Todo, Workspace
 from ..inputs.simple_input import SimpleInput
 
@@ -55,8 +56,22 @@ class BaseRenderer(Generic[ModelType]):
     def _get_max_width(self, attr: str) -> int:
         return self.tree.get_column_width(attr)
 
+    def _expansion_indicator(self) -> Optional[Text]:
+        """Return "[+]" for a collapsed parent, "[-]" for an expanded one, else None."""
+        if not self.tree.has_children(self.model):
+            return None
+
+        style = self.tree.api.vars.theme.secondary
+        marker = "[-]" if self.tree.is_node_shown_expanded(self.id) else "[+]"
+        return Text(marker, style=style)
+
     def make_renderable(self) -> Table:
         layout = self.table_layout
+        attrs = [item.value for item in layout]
+        # The indicator shares the status icon's cell when present, else leads
+        # the description. Items without children get no indicator and no gap.
+        indicator_host = "status" if "status" in attrs else "description"
+        indicator = self._expansion_indicator()
 
         table = Table.grid(expand=True, padding=(0, 1), pad_edge=True)
         row = []
@@ -65,8 +80,7 @@ class BaseRenderer(Generic[ModelType]):
             table.add_column("padding", width=2 * nest)
             row.append("")
 
-        for item in layout:
-            attr = item.value
+        for attr in attrs:
             component = self._get_component(attr)
 
             if len(component.render()) > self._get_max_width(attr):
@@ -80,10 +94,25 @@ class BaseRenderer(Generic[ModelType]):
                     component.model_value, component.model
                 )
 
+            width = self._get_max_width(attr)
+            if indicator is not None and attr == indicator_host:
+                if attr == "status":
+                    rendered = Text.assemble(rendered, " ", indicator)
+                else:
+                    rendered = Text.assemble(indicator, " ", rendered)
+
+            if attr == "status":
+                # Fit the cell to its content so only the grid's one-cell
+                # padding separates it from the next column.
+                width = Text.from_markup(rendered).cell_len if isinstance(rendered, str) else rendered.cell_len
+                # With pad_edge, the leading column's width includes the edge pad.
+                if not table.columns:
+                    width += 1
+
             if attr == "description":
                 table.add_column(attr, ratio=1)
             else:
-                table.add_column(attr, width=self._get_max_width(attr))
+                table.add_column(attr, width=width)
 
             row.append(rendered)
 

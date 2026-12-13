@@ -68,12 +68,14 @@ async def test_todo_tree_layout():
         await pilot.press(*list("nixos"))
         await pilot.press("escape")
 
-        table = tree.current.make_renderable()
-        assert table.columns[0].header == "status"
+        def headers():
+            cols = tree.current.make_renderable().columns
+            return [c.header for c in cols]
+
+        assert headers()[0] == "status"
 
         app.api.layouts.todo_layout = [TodoWidget.description]
-        table = tree.current.make_renderable()
-        assert table.columns[0].header == "description"
+        assert headers()[0] == "description"
 
 
 async def test_incorrect_edit():
@@ -238,3 +240,24 @@ async def test_recurrence_change():
         await pilot.press("escape")
 
         assert todo.recurrence == timedelta(days=1)
+
+
+async def test_status_cell_does_not_wrap():
+    from rich.console import Console
+
+    async with run_pilot() as pilot:
+        app = pilot.app
+        assert isinstance(app, Dooit)
+        tree = await create_and_move_to_todo(pilot)
+
+        tree.add_sibling()
+        await pilot.press("escape")
+        tree.add_child_node()
+        await pilot.press("escape")
+        await pilot.pause()
+
+        console = Console(width=60)
+        for option in tree._options:
+            assert option.id is not None
+            lines = console.render_lines(tree._renderers[option.id].prompt)
+            assert len(lines) == 1

@@ -133,6 +133,40 @@ class ModelTree(BaseTree, Generic[ModelType, RenderDictType]):
     def is_node_expaned(self, _id: str) -> bool:
         return self.expanded_nodes[_id]
 
+    @property
+    def _children_attr(self) -> str:
+        return self.__class__.__name__.replace("Tree", "").lower()
+
+    def children_of(self, model: ModelType) -> list:
+        return list(getattr(model, self._children_attr))
+
+    def has_children(self, model: ModelType) -> bool:
+        return bool(getattr(model, self._children_attr))
+
+    def is_node_shown_expanded(self, _id: str) -> bool:
+        """Whether a node's children are currently displayed."""
+        return self.is_node_expaned(_id) or self.filter_refresh
+
+    def _parent_ids(self) -> list:
+        ids: list = []
+
+        def recurse(model: ModelType) -> None:
+            for child in self.children_of(model):
+                if self.has_children(child):
+                    ids.append(child.uuid)
+                    recurse(child)
+
+        recurse(self.model)
+        return ids
+
+    @refresh_tree
+    def toggle_expand_all(self) -> None:
+        """Expand every parent node, or collapse them all if all are expanded."""
+        ids = self._parent_ids()
+        expand = not all(self.is_node_expaned(i) for i in ids)
+        for i in ids:
+            self.expanded_nodes[i] = expand
+
     def _force_refresh(self) -> None:
         highlighted = self.highlighted
         self.clear_options()
@@ -140,10 +174,7 @@ class ModelTree(BaseTree, Generic[ModelType, RenderDictType]):
         options = []
 
         def add_children_recurse(model: ModelType):
-            for child in getattr(
-                model,
-                self.__class__.__name__.replace("Tree", "").lower(),
-            ):
+            for child in self.children_of(model):
                 render = self._renderers[child.uuid]
                 options.append(Option("", id=render.id))
 

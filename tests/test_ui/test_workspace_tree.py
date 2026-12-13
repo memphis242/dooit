@@ -318,3 +318,52 @@ async def test_yank_and_paste_workspace():
         assert isinstance(tree, TodosTree)
 
         assert tree.option_count == 1
+
+
+async def test_toggle_expand_all_and_indicator():
+    async with run_pilot() as pilot:
+        app = pilot.app
+        assert isinstance(app, Dooit)
+        wtree = app.workspace_tree
+
+        wtree.add_sibling()
+        await pilot.press("escape")
+        wtree.add_child_node()
+        await pilot.press("escape")
+        wtree.add_child_node()
+        await pilot.press("escape")
+        await pilot.pause()
+
+        parent = wtree.model.workspaces[0]
+        assert wtree.has_children(parent)
+        assert len(wtree._options) == 3
+
+        def marker(model) -> str:
+            return str(wtree._renderers[model.uuid]._expansion_indicator() or "")
+
+        expanded_marker = marker(parent)
+        assert expanded_marker
+
+        wtree.toggle_expand_all()
+        assert len(wtree._options) == 1
+        collapsed_marker = marker(parent)
+        assert collapsed_marker and collapsed_marker != expanded_marker
+
+        wtree.toggle_expand_all()
+        assert len(wtree._options) == 3
+        assert marker(parent) == expanded_marker
+        leaf = parent.workspaces[0].workspaces[0]
+        assert marker(leaf) == ""
+
+
+async def test_render_with_empty_layout():
+    # Trees render on mount before the Startup event fills in the layout.
+    async with run_pilot() as pilot:
+        app = pilot.app
+        assert isinstance(app, Dooit)
+        wtree = app.workspace_tree
+        wtree.add_sibling()
+        await pilot.press("escape")
+
+        app.api.layouts.workspace_layout = []
+        assert len(wtree.current.make_renderable().columns) == 0

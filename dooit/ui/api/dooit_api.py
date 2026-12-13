@@ -160,6 +160,10 @@ class DooitAPI:
         """Toggle the expansion of the highlighted item"""
         self.focused.toggle_expand()
 
+    def toggle_expand_all(self):
+        """Expand all nested items, or collapse them all if already expanded"""
+        self.focused.toggle_expand_all()
+
     def toggle_expand_parent(self):
         """Toggle the expansion of the parent of the highlighted item"""
         self.focused.toggle_expand_parent()

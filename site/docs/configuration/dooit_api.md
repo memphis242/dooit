@@ -157,6 +157,10 @@ Toggle the completion of the todo
 
 Toggle the expansion of the highlighted item
 
+## `method` toggle_expand_all
+
+Expand all nested items, or collapse them all if all are already expanded (default key: `R`)
+
 ## `method` toggle_expand_parent
 
 Toggle the expansion of the parent of the highlighted item
