@@ -58,5 +58,6 @@ class WorkspacesTree(ModelTree[Workspace, WorkspaceRenderDict]):
     def workspace_highlighted(self, event: ModelTree.OptionHighlighted):
         assert event.option_id
 
+        self.refresh_options()
         event.stop()
         self.post_message(WorkspaceSelected(Workspace.from_id(event.option_id)))

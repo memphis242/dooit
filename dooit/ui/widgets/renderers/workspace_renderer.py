@@ -12,6 +12,16 @@ class WorkspaceRender(BaseRenderer[Workspace]):
 
     def make_renderable(self):
         table = super().make_renderable()
+        selected = (
+            self.tree.highlighted is not None
+            and self.tree.get_option_at_index(self.tree.highlighted).id == self.id
+        )
+        emphasis = "bold " if selected else ""
+        table.rows[-1].style = f"{emphasis}white on {self.status_background}"
+        return table
+
+    @property
+    def status_background(self) -> str:
         workspaces = [self.model]
         todos = []
         while workspaces:
@@ -28,9 +38,7 @@ class WorkspaceRender(BaseRenderer[Workspace]):
             overdue |= todo.is_overdue
 
         if overdue:
-            table.style = "white on #702b2b"
-        elif pending:
-            table.style = "white on #695514"
-        else:
-            table.style = "white on #245a39"
-        return table
+            return "#702b2b"
+        if pending:
+            return "#695514"
+        return "#245a39"
