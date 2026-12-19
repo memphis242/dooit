@@ -85,6 +85,8 @@ class Dooit(App):
 
         if manager.has_changed():
             refresh_all_trees()
+        elif isinstance(self.screen, MainScreen):
+            self.workspace_tree.refresh_options()
 
     @on(DooitEvent)
     def global_message(self, event: DooitEvent):
