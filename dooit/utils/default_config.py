@@ -110,12 +110,11 @@ def todo_due_formatter(due, todo: Todo, api: DooitAPI):
 
 
 def todo_urgency_formatter(urgency, _, api: DooitAPI):
-    if urgency == 0:
+    if urgency in (0, 1):
         return ""
 
     theme = api.vars.theme
     colors = {
-        1: theme.green,
         2: theme.yellow,
         3: theme.orange,
         4: theme.red,

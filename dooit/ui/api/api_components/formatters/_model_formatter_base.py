@@ -11,8 +11,8 @@ class ModelFormatterBase:
         self.api = api
         self.setup_formatters()
 
-    def get_formatter_store(self) -> FormatterStore:
-        return FormatterStore(self.trigger, self.api)
+    def get_formatter_store(self, *, show_placeholder: bool = True) -> FormatterStore:
+        return FormatterStore(self.trigger, self.api, show_placeholder=show_placeholder)
 
     def setup_formatters(self) -> None:  # pragma: no cover
         pass

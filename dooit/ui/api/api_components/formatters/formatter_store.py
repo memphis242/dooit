@@ -29,7 +29,10 @@ def trigger_refresh(func: Callable) -> Callable:
 
 
 class FormatterStore:
-    def __init__(self, trigger: Callable, api: "DooitAPI") -> None:
+    def __init__(
+        self, trigger: Callable, api: "DooitAPI", *, show_placeholder: bool = True
+    ) -> None:
+        self._show_placeholder = show_placeholder
         self.formatters = dict()
         self.trigger = trigger
         self.api = api
@@ -125,7 +128,7 @@ class FormatterStore:
 
                 value = str(res)
 
-        if value:
+        if value or not self._show_placeholder:
             return Text.from_markup(value)
 
         return Text("-", justify="center", style="dim")

@@ -5,10 +5,10 @@ from dooit.ui.widgets.trees import TodosTree, WorkspacesTree
 class TodoFormatter(ModelFormatterBase):
     def setup_formatters(self):
         self.description = self.get_formatter_store()
-        self.due = self.get_formatter_store()
+        self.due = self.get_formatter_store(show_placeholder=False)
         self.effort = self.get_formatter_store()
         self.recurrence = self.get_formatter_store()
-        self.urgency = self.get_formatter_store()
+        self.urgency = self.get_formatter_store(show_placeholder=False)
         self.status = self.get_formatter_store()
 
     def trigger(self) -> None:
